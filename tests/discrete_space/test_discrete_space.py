@@ -319,6 +319,45 @@ def test_remove_occupied_cell_is_rejected_without_mutation(kind):
     assert nx.utils.graphs_equal(space.G, graph)
 
 
+@pytest.mark.parametrize("graph_type", [nx.Graph, nx.DiGraph])
+def test_network_add_cell_rejects_excess_occupancy_without_mutation(graph_type):
+    """A cell with more agents than the network capacity is refused before changes."""
+    model = Model(rng=42)
+    network = Network(graph_type(), capacity=1, random=model.random)
+    cell = NetworkCell("a", position=(0, 0))
+    agents = [CellAgent(model), CellAgent(model)]
+    for agent in agents:
+        agent.cell = cell
+
+    with pytest.raises(ValueError, match=r"occupancy of 2.*network capacity of 1"):
+        network.add_cell(cell)
+
+    assert not network._cells
+    assert not network.G
+    assert type(cell) is NetworkCell
+    assert cell.capacity is None
+    assert cell.random is None
+    assert cell.agents == agents
+    assert all(agent.cell is cell for agent in agents)
+
+
+@pytest.mark.parametrize("graph_type", [nx.Graph, nx.DiGraph])
+def test_network_add_cell_accepts_cell_at_capacity(graph_type):
+    """A cell that is exactly full can inherit the capacity of the network."""
+    model = Model(rng=42)
+    network = Network(graph_type(), capacity=1, random=model.random)
+    cell = NetworkCell("a", position=(0, 0))
+    agent = CellAgent(model)
+    agent.cell = cell
+
+    network.add_cell(cell)
+
+    assert network["a"] is cell
+    assert "a" in network.G
+    assert cell.capacity == 1
+    assert cell.agents == [agent]
+
+
 def test_voronoigrid():
     """Test VoronoiGrid."""
     # Index 0: [0, 1]
