@@ -228,6 +228,8 @@ class HexGridMovingAgent(CellAgent):
     This agent correctly handles the alternating connectivity of the HexGrid
     defined in mesa.discrete_space.grid, where the row index (y) determines parity.
     Direction names follow the physical axes: x increases east and y increases north.
+    North and south alternate between the two diagonal neighbors by row parity, so
+    repeated vertical moves keep the same column.
 
     """
 
@@ -267,17 +269,19 @@ class HexGridMovingAgent(CellAgent):
         "e": (1, 0),
         "east": (1, 0),
         # Vertical aliases
-        "n": (-1, 1),
-        "north": (-1, 1),
-        "s": (-1, -1),
-        "south": (-1, -1),
+        "n": (0, 1),
+        "north": (0, 1),
+        "s": (0, -1),
+        "south": (0, -1),
     }
 
     def move(self, direction: str, distance: int = 1) -> None:
         """Move the agent in a hex direction respecting row parity.
 
         Args:
-            direction: One of 'nw', 'ne', 'sw', 'se', 'w', 'e' (or aliases which are 'n' and 's').
+            direction: One of 'nw', 'ne', 'sw', 'se', 'w', 'e', or 'n'/'north'
+                and 's'/'south' (which alternate between the two diagonal
+                neighbors by row parity).
             distance: Number of steps to take.
 
         Raises:

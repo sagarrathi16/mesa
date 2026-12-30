@@ -1466,17 +1466,18 @@ def test_grid2d_moving_agent_uses_xy_direction_coordinates(
         ((5, 4), "west", (4, 4), (-math.sqrt(3), 0)),
         ((5, 4), "e", (6, 4), (math.sqrt(3), 0)),
         ((5, 4), "east", (6, 4), (math.sqrt(3), 0)),
-        # Odd rows: the offset column differs, but physical directions do not.
+        # Odd rows: the offset column differs, and north/south take the
+        # opposite diagonal from even rows.
         ((5, 5), "nw", (4, 6), (-math.sqrt(3) / 2, 1.5)),
         ((5, 5), "northwest", (4, 6), (-math.sqrt(3) / 2, 1.5)),
-        ((5, 5), "n", (4, 6), (-math.sqrt(3) / 2, 1.5)),
-        ((5, 5), "north", (4, 6), (-math.sqrt(3) / 2, 1.5)),
+        ((5, 5), "n", (5, 6), (math.sqrt(3) / 2, 1.5)),
+        ((5, 5), "north", (5, 6), (math.sqrt(3) / 2, 1.5)),
         ((5, 5), "ne", (5, 6), (math.sqrt(3) / 2, 1.5)),
         ((5, 5), "northeast", (5, 6), (math.sqrt(3) / 2, 1.5)),
         ((5, 5), "sw", (4, 4), (-math.sqrt(3) / 2, -1.5)),
         ((5, 5), "southwest", (4, 4), (-math.sqrt(3) / 2, -1.5)),
-        ((5, 5), "s", (4, 4), (-math.sqrt(3) / 2, -1.5)),
-        ((5, 5), "south", (4, 4), (-math.sqrt(3) / 2, -1.5)),
+        ((5, 5), "s", (5, 4), (math.sqrt(3) / 2, -1.5)),
+        ((5, 5), "south", (5, 4), (math.sqrt(3) / 2, -1.5)),
         ((5, 5), "se", (5, 4), (math.sqrt(3) / 2, -1.5)),
         ((5, 5), "southeast", (5, 4), (math.sqrt(3) / 2, -1.5)),
         ((5, 5), "w", (4, 5), (-math.sqrt(3), 0)),
@@ -1498,6 +1499,41 @@ def test_hex_grid_moving_agent_directions_follow_cell_positions(
 
     assert agent.cell.coordinate == expected_coordinate
     np.testing.assert_allclose(agent.cell.position - start_position, expected_delta)
+
+
+def test_hex_grid_moving_agent_north_south_does_not_drift():
+    """Repeated north/south moves alternate diagonals and keep the column."""
+    grid = HexGrid((20, 20), torus=False, random=random.Random(42))
+    agent = HexGridMovingAgent(Model())
+    agent.cell = grid[10, 4]
+    start_position = agent.cell.position.copy()
+
+    agent.move("north", 10)
+    assert agent.cell.coordinate == (10, 14)
+    np.testing.assert_allclose(agent.cell.position - start_position, (0, 15.0))
+
+    agent.move("south", 10)
+    assert agent.cell.coordinate == (10, 4)
+    np.testing.assert_allclose(agent.cell.position, start_position)
+
+    even_row = HexGridMovingAgent(Model())
+    even_row.cell = grid[5, 4]
+    odd_row = HexGridMovingAgent(Model())
+    odd_row.cell = grid[5, 5]
+    even_start = even_row.cell.position.copy()
+    odd_start = odd_row.cell.position.copy()
+
+    even_row.move("north")
+    odd_row.move("north")
+
+    assert even_row.cell.coordinate == (5, 5)
+    assert odd_row.cell.coordinate == (5, 6)
+    np.testing.assert_allclose(
+        even_row.cell.position - even_start, (-math.sqrt(3) / 2, 1.5)
+    )
+    np.testing.assert_allclose(
+        odd_row.cell.position - odd_start, (math.sqrt(3) / 2, 1.5)
+    )
 
 
 def test_move_unplaced_agent_raises():

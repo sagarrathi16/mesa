@@ -85,23 +85,39 @@ agent.move_relative((-1, 0))
 agent.move("north")  # equivalent to move_relative((0, 1))
 ```
 
-For `HexGridMovingAgent`, east and west are unchanged. The diagonal offsets and
-north/south aliases are reflected vertically in both row-parity maps:
+For `HexGridMovingAgent`, east and west are unchanged. The diagonal offsets are
+reflected vertically in both row-parity maps, and `north`/`n` and `south`/`s`
+alternate between the two diagonal neighbors so vertical movement does not
+drift sideways:
 
 | Row parity | Direction aliases | Old offset | New offset |
 | --- | --- | --- | --- |
-| Even | northwest, nw, north, n | `(0, -1)` | `(0, 1)` |
+| Even | northwest, nw | `(0, -1)` | `(0, 1)` |
 | Even | northeast, ne | `(1, -1)` | `(1, 1)` |
-| Even | southwest, sw, south, s | `(0, 1)` | `(0, -1)` |
+| Even | southwest, sw | `(0, 1)` | `(0, -1)` |
 | Even | southeast, se | `(1, 1)` | `(1, -1)` |
-| Odd | northwest, nw, north, n | `(-1, -1)` | `(-1, 1)` |
+| Even | north, n | `(0, -1)` | `(0, 1)` |
+| Even | south, s | `(0, 1)` | `(0, -1)` |
+| Odd | northwest, nw | `(-1, -1)` | `(-1, 1)` |
 | Odd | northeast, ne | `(0, -1)` | `(0, 1)` |
-| Odd | southwest, sw, south, s | `(-1, 1)` | `(-1, -1)` |
+| Odd | southwest, sw | `(-1, 1)` | `(-1, -1)` |
 | Odd | southeast, se | `(0, 1)` | `(0, -1)` |
+| Odd | north, n | `(-1, -1)` | `(0, 1)` |
+| Odd | south, s | `(-1, 1)` | `(0, -1)` |
 
-The `north`/`n` alias continues to select the northwest neighbor and the
-`south`/`s` alias the southwest neighbor; their physical vertical directions
-now match the names.
+On even rows `north`/`n` selects the northwest neighbor and `south`/`s` the
+southwest neighbor; on odd rows `north`/`n` selects the northeast neighbor and
+`south`/`s` the southeast neighbor. Repeated `north` or `south` moves therefore
+zigzag between the two diagonals while keeping the same grid column, and moving
+north then south by the same distance returns to the starting cell.
+
+```python
+# Old HexGridMovingAgent behavior: north always moved northwest, drifting west
+agent.move("north", 10)
+
+# New behavior: north alternates northwest and northeast, keeping the column
+agent.move("north", 10)
+```
 
 - Ref: [Issue #4476](https://github.com/mesa/mesa/issues/4476), [PR #4672](https://github.com/mesa/mesa/pull/4672)
 
